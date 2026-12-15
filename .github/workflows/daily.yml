@@ -1,0 +1,22 @@
+# Kör boten automatiskt på GitHub (gratis) varje vardag och sparar prognoserna i repot.
+name: OMXS30-bot
+on:
+  schedule:
+    - cron: "45 7 * * 1-5"   # 08:45 svensk vintertid (07:45 UTC) -> morgon
+    - cron: "25 16 * * 1-5"  # 17:25 svensk vintertid -> kväll
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -r requirements.txt
+      - run: |
+          if [ "$(date -u +%H)" -lt 12 ]; then python daily.py morgon; else python daily.py kväll; fi
+      - run: |
+          git config user.name "omx-bot"; git config user.email "bot@users.noreply.github.com"
+          git add data/prognoser.csv && git commit -m "Prognos $(date -u +%F)" && git push || true
